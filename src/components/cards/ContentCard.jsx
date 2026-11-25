@@ -11,22 +11,15 @@ export default function ContentCard({ courseId, moduleId, contentId, label, type
     return deleteContent(courseId, moduleId, contentId)
   }
 
-  if (type === 'quiz' || type === 'file') {
-    return (
-      <Card withBorder flex={1}>
-        <Group wrap="nowrap">
-          <Card component={Link} to={to} padding="md" flex={1}>
-            <Text>{label}</Text>
-          </Card>
-          <DeleteButton name={label} onDelete={remove} />
-        </Group>
-      </Card>
-    )
-  }
-
   return (
-    <Card component={Link} to={to} withBorder padding="md">
-      <Text>{label}</Text>
+    <Card withBorder flex={1}>
+      <Group wrap="nowrap">
+        <Card component={Link} to={to} padding="md" flex={1}>
+          <Text>{label}</Text>
+        </Card>
+        <DeleteButton name={label} onDelete={remove} />
+      </Group>
     </Card>
   )
+
 }

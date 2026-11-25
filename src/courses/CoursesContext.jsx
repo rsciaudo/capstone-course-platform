@@ -269,7 +269,7 @@ export function CoursesProvider({ children }) {
     return module
   }
 
-  function addContent(courseId, moduleId, { type }) {
+  function createSlide(courseId, moduleId, { name, template }) {
     const selectedCourseId = Number(courseId)
     const selectedModuleId = Number(moduleId)
     const content = moduleContent(courses, selectedCourseId, selectedModuleId)
@@ -277,7 +277,9 @@ export function CoursesProvider({ children }) {
     const created = {
       id: `local-${number}`,
       number,
-      type,
+      type: 'slide',
+      name,
+      template,
       position: nextPosition(content),
     }
 
@@ -287,6 +289,22 @@ export function CoursesProvider({ children }) {
       ),
     )
     return created
+  }
+
+  function updateSlide(courseId, moduleId, contentId, { name, template }) {
+    const current = moduleContent(courses, courseId, moduleId).find((item) =>
+      sameId(item, contentId),
+    )
+    if (!current) {
+      return null
+    }
+    const updated = { ...current, name, template }
+    setCourses((currentCourses) =>
+      withModuleContent(currentCourses, courseId, moduleId, (content) =>
+        content.map((item) => (sameId(item, contentId) ? updated : item)),
+      ),
+    )
+    return updated
   }
 
   function storeContent(courseId, moduleId, item) {
@@ -351,7 +369,11 @@ export function CoursesProvider({ children }) {
   }
 
   async function deleteContent(courseId, moduleId, contentId) {
-    if (!String(contentId).startsWith('local-')) {
+    const item = moduleContent(courses, courseId, moduleId).find((entry) =>
+      sameId(entry, contentId),
+    )
+    const localOnly = String(contentId).startsWith('local-') || item?.type === 'slide'
+    if (!localOnly) {
       await api(`/api/content/${contentId}`, { method: 'DELETE' })
     }
     setCourses((current) =>
@@ -486,7 +508,8 @@ export function CoursesProvider({ children }) {
         addModule,
         updateModule,
         deleteModule,
-        addContent,
+        createSlide,
+        updateSlide,
         createFile,
         updateFile,
         createQuiz,

@@ -8,6 +8,7 @@ import QuizContent from '../components/content/QuizContent.jsx'
 import SlideContent from '../components/content/SlideContent.jsx'
 import EditFileContentModal from '../components/modals/EditFileContentModal.jsx'
 import EditQuizContentModal from '../components/modals/EditQuizContentModal.jsx'
+import EditSlideContentModal from '../components/modals/EditSlideContentModal.jsx'
 import { contentLabel, useCourses } from '../courses/CoursesContext.jsx'
 
 const contentComponents = {
@@ -36,7 +37,7 @@ export default function ContentDetailPage() {
   }
 
   const Content = contentComponents[item.type]
-  const canManage = item.type === 'file' || item.type === 'quiz'
+  const canManage = item.type === 'file' || item.type === 'quiz' || item.type === 'slide'
 
   return (
     <Stack>
@@ -55,6 +56,8 @@ export default function ContentDetailPage() {
         moduleId={moduleId}
         contentId={item.id}
         questions={item.questions}
+        name={item.name ?? ''}
+        template={item.template}
       />
       {item.type === 'file' ? (
         <EditFileContentModal
@@ -74,6 +77,17 @@ export default function ContentDetailPage() {
           moduleId={moduleId}
           contentId={item.id}
           name={item.name ?? ''}
+        />
+      ) : null}
+      {item.type === 'slide' ? (
+        <EditSlideContentModal
+          opened={editing}
+          onClose={close}
+          courseId={id}
+          moduleId={moduleId}
+          contentId={item.id}
+          name={item.name ?? ''}
+          template={item.template}
         />
       ) : null}
     </Stack>

@@ -6,6 +6,7 @@ import EditButton from '../components/buttons/EditButton.jsx'
 import ContentCard from '../components/cards/ContentCard.jsx'
 import CreateFileContentModal from '../components/modals/CreateFileContentModal.jsx'
 import CreateQuizContentModal from '../components/modals/CreateQuizContentModal.jsx'
+import CreateSlideContentModal from '../components/modals/CreateSlideContentModal.jsx'
 import EditModuleModal from '../components/modals/EditModuleModal.jsx'
 import { contentLabel, useCourses } from '../courses/CoursesContext.jsx'
 
@@ -14,10 +15,11 @@ const contentTypes = ['quiz', 'file', 'slide']
 export default function ModulePage() {
   const { id, moduleId } = useParams()
   const navigate = useNavigate()
-  const { courses, loading, error, addContent, deleteModule } = useCourses()
+  const { courses, loading, error, deleteModule } = useCourses()
   const [editing, { open, close }] = useDisclosure(false)
   const [creatingFile, { open: openFile, close: closeFile }] = useDisclosure(false)
   const [creatingQuiz, { open: openQuiz, close: closeQuiz }] = useDisclosure(false)
+  const [creatingSlide, { open: openSlide, close: closeSlide }] = useDisclosure(false)
   const course = courses.find((item) => item.id === Number(id))
   const module = course?.modules.find((item) => item.id === Number(moduleId))
   const content = module?.content ?? []
@@ -36,7 +38,9 @@ export default function ModulePage() {
       openQuiz()
       return
     }
-    addContent(id, moduleId, { type })
+    if (type === 'slide') {
+      openSlide()
+    }
   }
 
   return (
@@ -80,6 +84,12 @@ export default function ModulePage() {
       <CreateQuizContentModal
         opened={creatingQuiz}
         onClose={closeQuiz}
+        courseId={id}
+        moduleId={moduleId}
+      />
+      <CreateSlideContentModal
+        opened={creatingSlide}
+        onClose={closeSlide}
         courseId={id}
         moduleId={moduleId}
       />
