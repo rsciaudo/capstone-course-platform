@@ -1,4 +1,4 @@
-import { Button, Modal, Select, Stack, TextInput } from '@mantine/core'
+import { Button, Modal, Select, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { useCourses } from '../../courses/CoursesContext.jsx'
 
@@ -33,13 +33,22 @@ function EditSlideContentForm({ onClose, courseId, moduleId, contentId, name, te
   const { updateSlide } = useCourses()
   const [nextName, setNextName] = useState(name)
   const [nextTemplate, setNextTemplate] = useState(template ?? 'opener')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  function submit() {
-    updateSlide(courseId, moduleId, contentId, {
-      name: nextName.trim(),
-      template: nextTemplate,
-    })
-    onClose()
+  async function submit() {
+    setError('')
+    setSubmitting(true)
+    try {
+      await updateSlide(courseId, moduleId, contentId, {
+        name: nextName.trim(),
+        template: nextTemplate,
+      })
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed')
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -56,7 +65,12 @@ function EditSlideContentForm({ onClose, courseId, moduleId, contentId, name, te
         onChange={setNextTemplate}
         allowDeselect={false}
       />
-      <Button onClick={submit} disabled={nextName.trim() === '' || nextTemplate == null}>
+      {error ? <Text c="red">{error}</Text> : null}
+      <Button
+        onClick={submit}
+        loading={submitting}
+        disabled={nextName.trim() === '' || nextTemplate == null}
+      >
         save
       </Button>
     </Stack>

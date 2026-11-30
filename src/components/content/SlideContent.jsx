@@ -15,6 +15,7 @@ export default function SlideContent({ name, template }) {
       p="xl"
       style={{
         aspectRatio: '16 / 9',
+        width: 'min(100%, 60rem)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: slideTemplate === 'opener' ? 'center' : 'flex-start',
