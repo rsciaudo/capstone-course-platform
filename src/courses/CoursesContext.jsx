@@ -75,6 +75,22 @@ function toQuestion(question) {
   }
 }
 
+function slideTemplate(slideData) {
+  try {
+    const parsed = JSON.parse(slideData)
+    if (parsed?.template === 'opener' || parsed?.template === 'bullets') {
+      return parsed.template
+    }
+  } catch {
+    // Invalid slide data falls back to the opener template.
+  }
+  return 'opener'
+}
+
+function slideDataFor(template) {
+  return JSON.stringify({ template })
+}
+
 function toContent(row) {
   const item = {
     id: row.id,
@@ -89,6 +105,7 @@ function toContent(row) {
   }
   if (row.type === 'slide') {
     item.slideData = row.slide_data
+    item.template = slideTemplate(row.slide_data)
   }
   if (row.type === 'quiz') {
     item.questions = (row.questions ?? [])
@@ -269,42 +286,44 @@ export function CoursesProvider({ children }) {
     return module
   }
 
-  function createSlide(courseId, moduleId, { name, template }) {
-    const selectedCourseId = Number(courseId)
-    const selectedModuleId = Number(moduleId)
-    const content = moduleContent(courses, selectedCourseId, selectedModuleId)
-    const number = content.reduce((max, item) => Math.max(max, item.number ?? 0), 0) + 1
-    const created = {
-      id: `local-${number}`,
-      number,
-      type: 'slide',
-      name,
-      template,
-      position: nextPosition(content),
-    }
-
-    setCourses((current) =>
-      withModuleContent(current, selectedCourseId, selectedModuleId, (items) =>
-        placeContent(items, created),
-      ),
-    )
-    return created
+  async function createSlide(courseId, moduleId, { name, template }) {
+    const position = nextPosition(moduleContent(courses, courseId, moduleId))
+    const created = await api('/api/slides', {
+      method: 'POST',
+      body: {
+        module_id: Number(moduleId),
+        title: name,
+        position,
+        slide_data: slideDataFor(template),
+      },
+    })
+    return storeContent(courseId, moduleId, toContent(created))
   }
 
-  function updateSlide(courseId, moduleId, contentId, { name, template }) {
+  async function updateSlide(courseId, moduleId, contentId, { name, template }) {
     const current = moduleContent(courses, courseId, moduleId).find((item) =>
       sameId(item, contentId),
     )
     if (!current) {
       return null
     }
-    const updated = { ...current, name, template }
-    setCourses((currentCourses) =>
-      withModuleContent(currentCourses, courseId, moduleId, (content) =>
-        content.map((item) => (sameId(item, contentId) ? updated : item)),
-      ),
-    )
-    return updated
+    let row = null
+    if (current.name !== name) {
+      row = await api(`/api/content/${contentId}`, {
+        method: 'PATCH',
+        body: { title: name },
+      })
+    }
+    if (current.template !== template) {
+      row = await api(`/api/slides/${contentId}`, {
+        method: 'PATCH',
+        body: { slide_data: slideDataFor(template) },
+      })
+    }
+    if (!row) {
+      return current
+    }
+    return storeContent(courseId, moduleId, toContent(row))
   }
 
   function storeContent(courseId, moduleId, item) {
@@ -369,10 +388,7 @@ export function CoursesProvider({ children }) {
   }
 
   async function deleteContent(courseId, moduleId, contentId) {
-    const item = moduleContent(courses, courseId, moduleId).find((entry) =>
-      sameId(entry, contentId),
-    )
-    const localOnly = String(contentId).startsWith('local-') || item?.type === 'slide'
+    const localOnly = String(contentId).startsWith('local-')
     if (!localOnly) {
       await api(`/api/content/${contentId}`, { method: 'DELETE' })
     }
