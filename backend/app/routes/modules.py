@@ -11,8 +11,18 @@ from app.dependencies import (
     get_current_user,
 )
 from app.file_storage import remove_stored_file
-from app.models import ContentFile, ContentItem, Course, CourseEnrollment, Group, Module, User
+from app.models import (
+    ContentFile,
+    ContentItem,
+    Course,
+    CourseEnrollment,
+    Group,
+    Module,
+    Slide,
+    User,
+)
 from app.schemas.module import ModuleCreate, ModuleRead, ModuleUpdate
+from app.slide_data import primary_image_path
 
 router = APIRouter(prefix="/modules", tags=["modules"])
 
@@ -164,6 +174,15 @@ async def delete_module(
         .where(ContentItem.module_id == module.id)
     )
     paths = list(stored_files.scalars().all())
+    slide_rows = await db.execute(
+        select(Slide.slide_data)
+        .join(ContentItem, Slide.content_item_id == ContentItem.id)
+        .where(ContentItem.module_id == module.id)
+    )
+    for slide_data in slide_rows.scalars().all():
+        image_path = primary_image_path(slide_data)
+        if image_path is not None:
+            paths.append(str(image_path))
     await db.delete(module)
     try:
         await db.commit()

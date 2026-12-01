@@ -106,14 +106,26 @@ function slideText(slideData) {
   return []
 }
 
+function slidePrimaryImage(slideData) {
+  const parsed = parseSlide(slideData)
+  if (typeof parsed?.primary_image === 'string' && parsed.primary_image !== '') {
+    return parsed.primary_image
+  }
+  return null
+}
+
 function sameSlideText(left, right) {
   const current = Array.isArray(left) ? left : []
   const next = Array.isArray(right) ? right : []
   return current.length === next.length && current.every((item, index) => item === next[index])
 }
 
-function slideDataFor(template, text = []) {
-  return JSON.stringify({ template, text })
+function slideDataFor(template, text = [], primaryImage = null) {
+  const data = { template, text }
+  if (typeof primaryImage === 'string' && primaryImage !== '') {
+    data.primary_image = primaryImage
+  }
+  return JSON.stringify(data)
 }
 
 function toContent(row) {
@@ -132,6 +144,7 @@ function toContent(row) {
     item.slideData = row.slide_data
     item.template = slideTemplate(row.slide_data)
     item.text = slideText(row.slide_data)
+    item.primaryImage = slidePrimaryImage(row.slide_data)
   }
   if (row.type === 'quiz') {
     item.questions = (row.questions ?? [])
@@ -346,12 +359,21 @@ export function CoursesProvider({ children }) {
     if (current.template !== nextTemplate || !sameSlideText(current.text, nextText)) {
       row = await api(`/api/slides/${contentId}`, {
         method: 'PATCH',
-        body: { slide_data: slideDataFor(nextTemplate, nextText) },
+        body: {
+          slide_data: slideDataFor(nextTemplate, nextText, current.primaryImage ?? null),
+        },
       })
     }
     if (!row) {
       return current
     }
+    return storeContent(courseId, moduleId, toContent(row))
+  }
+
+  async function uploadSlideImage(courseId, moduleId, contentId, file) {
+    const body = new FormData()
+    body.append('file', file)
+    const row = await apiForm(`/api/slides/${contentId}/image`, { method: 'POST', body })
     return storeContent(courseId, moduleId, toContent(row))
   }
 
@@ -555,6 +577,7 @@ export function CoursesProvider({ children }) {
         deleteModule,
         createSlide,
         updateSlide,
+        uploadSlideImage,
         createFile,
         updateFile,
         createQuiz,
