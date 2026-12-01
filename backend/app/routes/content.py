@@ -16,6 +16,7 @@ from app.dependencies import can_view_course, get_course_or_404, get_current_use
 from app.file_storage import remove_stored_file
 from app.models import ContentItem, Course, CourseEnrollment, Group, Module, User
 from app.schemas.content import ContentRead, ContentUpdate
+from app.slide_data import primary_image_path
 
 router = APIRouter(prefix="/content", tags=["content"])
 
@@ -107,6 +108,11 @@ async def delete_content(
     item = await get_content_or_404(db, content_id)
     await require_edit_content(db, current_user, item)
     storage_path = item.file.storage_path if item.file is not None else None
+    image_path = (
+        primary_image_path(item.slide.slide_data) if item.slide is not None else None
+    )
     await db.delete(item)
     await commit_or_conflict(db, "Content is still referenced by another record")
     remove_stored_file(storage_path)
+    if image_path is not None:
+        remove_stored_file(str(image_path))
