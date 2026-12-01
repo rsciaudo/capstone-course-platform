@@ -7,6 +7,7 @@ from httpx import AsyncClient
 
 from tests.helpers import (
     MISSING_ID,
+    PNG_BYTES,
     assert_content_shape,
     assert_error,
     upload_parts,
@@ -316,6 +317,30 @@ async def test_delete_file_content_removes_stored_file(
     )
     assert uploaded.status_code == 201, uploaded.text
     content_id = uploaded.json()["id"]
+    assert list(tmp_path.iterdir())
+    response = await client.delete(f"/api/content/{content_id}", cookies=admin_cookies)
+    assert response.status_code == 204, response.text
+    assert list(tmp_path.iterdir()) == []
+    follow = await client.get(f"/api/content/{content_id}", cookies=admin_cookies)
+    assert_error(follow, 404, "Content not found")
+
+
+@pytest.mark.asyncio
+async def test_delete_slide_content_removes_stored_image(
+    client: AsyncClient, world, admin_cookies, tmp_path
+):
+    """DELETE /api/content/{id} removes a slide and its primary image."""
+    created = await client.post(
+        "/api/slides", json=_slide(world.module_id, 1), cookies=admin_cookies
+    )
+    assert created.status_code == 201, created.text
+    content_id = created.json()["id"]
+    uploaded = await client.post(
+        f"/api/slides/{content_id}/image",
+        cookies=admin_cookies,
+        files={"file": ("photo.png", PNG_BYTES, "image/png")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
     assert list(tmp_path.iterdir())
     response = await client.delete(f"/api/content/{content_id}", cookies=admin_cookies)
     assert response.status_code == 204, response.text

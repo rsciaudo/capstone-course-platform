@@ -7,6 +7,7 @@ from httpx import AsyncClient
 
 from tests.helpers import (
     MISSING_ID,
+    PNG_BYTES,
     assert_error,
     assert_module_shape,
     upload_parts,
@@ -367,6 +368,36 @@ async def test_delete_module_removes_stored_files(
     assert list(tmp_path.iterdir()) == []
     follow = await client.get(f"/api/modules/{world.module_id}", cookies=admin_cookies)
     assert_error(follow, 404, "Module not found")
+
+
+@pytest.mark.asyncio
+async def test_delete_module_removes_slide_image(
+    client: AsyncClient, world, admin_cookies, tmp_path
+):
+    """DELETE /api/modules/{id} removes a slide image stored for the module."""
+    created = await client.post(
+        "/api/slides",
+        json={
+            "module_id": world.module_id,
+            "title": "Intro",
+            "position": 1,
+            "slide_data": "deck",
+        },
+        cookies=admin_cookies,
+    )
+    assert created.status_code == 201, created.text
+    uploaded = await client.post(
+        f"/api/slides/{created.json()['id']}/image",
+        cookies=admin_cookies,
+        files={"file": ("photo.png", PNG_BYTES, "image/png")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    assert list(tmp_path.iterdir())
+    response = await client.delete(
+        f"/api/modules/{world.module_id}", cookies=admin_cookies
+    )
+    assert response.status_code == 204, response.text
+    assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.asyncio
