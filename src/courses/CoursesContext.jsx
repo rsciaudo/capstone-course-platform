@@ -75,20 +75,45 @@ function toQuestion(question) {
   }
 }
 
-function slideTemplate(slideData) {
+function parseSlide(slideData) {
   try {
     const parsed = JSON.parse(slideData)
-    if (parsed?.template === 'opener' || parsed?.template === 'bullets') {
-      return parsed.template
+    if (parsed && typeof parsed === 'object') {
+      return parsed
     }
   } catch {
-    // Invalid slide data falls back to the opener template.
+    // Invalid slide data falls back to the opener template and no bullets.
+  }
+  return null
+}
+
+function slideTemplate(slideData) {
+  const parsed = parseSlide(slideData)
+  if (parsed?.template === 'opener' || parsed?.template === 'bullets') {
+    return parsed.template
   }
   return 'opener'
 }
 
-function slideDataFor(template) {
-  return JSON.stringify({ template })
+function slideText(slideData) {
+  const parsed = parseSlide(slideData)
+  if (
+    Array.isArray(parsed?.text) &&
+    parsed.text.every((item) => typeof item === 'string')
+  ) {
+    return parsed.text
+  }
+  return []
+}
+
+function sameSlideText(left, right) {
+  const current = Array.isArray(left) ? left : []
+  const next = Array.isArray(right) ? right : []
+  return current.length === next.length && current.every((item, index) => item === next[index])
+}
+
+function slideDataFor(template, text = []) {
+  return JSON.stringify({ template, text })
 }
 
 function toContent(row) {
@@ -106,6 +131,7 @@ function toContent(row) {
   if (row.type === 'slide') {
     item.slideData = row.slide_data
     item.template = slideTemplate(row.slide_data)
+    item.text = slideText(row.slide_data)
   }
   if (row.type === 'quiz') {
     item.questions = (row.questions ?? [])
@@ -294,30 +320,33 @@ export function CoursesProvider({ children }) {
         module_id: Number(moduleId),
         title: name,
         position,
-        slide_data: slideDataFor(template),
+        slide_data: slideDataFor(template, []),
       },
     })
     return storeContent(courseId, moduleId, toContent(created))
   }
 
-  async function updateSlide(courseId, moduleId, contentId, { name, template }) {
+  async function updateSlide(courseId, moduleId, contentId, { name, template, text } = {}) {
     const current = moduleContent(courses, courseId, moduleId).find((item) =>
       sameId(item, contentId),
     )
     if (!current) {
       return null
     }
+    const nextName = name ?? current.name
+    const nextTemplate = template ?? current.template ?? 'opener'
+    const nextText = text ?? current.text ?? []
     let row = null
-    if (current.name !== name) {
+    if (current.name !== nextName) {
       row = await api(`/api/content/${contentId}`, {
         method: 'PATCH',
-        body: { title: name },
+        body: { title: nextName },
       })
     }
-    if (current.template !== template) {
+    if (current.template !== nextTemplate || !sameSlideText(current.text, nextText)) {
       row = await api(`/api/slides/${contentId}`, {
         method: 'PATCH',
-        body: { slide_data: slideDataFor(template) },
+        body: { slide_data: slideDataFor(nextTemplate, nextText) },
       })
     }
     if (!row) {
