@@ -58,6 +58,7 @@ export default function ContentDetailPage() {
         questions={item.questions}
         name={item.name ?? ''}
         template={item.template}
+        text={item.text}
       />
       {item.type === 'file' ? (
         <EditFileContentModal
