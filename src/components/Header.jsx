@@ -13,7 +13,7 @@ export default function Header() {
 
   return (
     <Group justify="space-between" h="100%" wrap="nowrap">
-      <Title order={3}>header</Title>
+      <Title order={3}>general course builder</Title>
       <Group gap="sm" wrap="nowrap">
         <Title order={5}>{user.name}</Title>
         <Button size="xs" variant="default" onClick={onLogout}>
