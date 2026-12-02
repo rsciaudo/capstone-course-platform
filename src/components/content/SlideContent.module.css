@@ -1,0 +1,22 @@
+.slide {
+  aspect-ratio: 16 / 9;
+  width: min(100%, 60rem);
+  display: flex;
+}
+
+.bullets {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 1.5rem;
+}
+
+.opener {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.body {
+  flex: 1 1 0;
+  min-width: 0;
+}

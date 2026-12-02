@@ -1,5 +1,6 @@
 import { Text, Title } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
+import styles from './InlineText.module.css'
 
 export default function InlineText({
   value,
@@ -104,21 +105,21 @@ export default function InlineText({
   }
 
   if (!editing) {
-    const displayStyle = { cursor: 'text', width: 'fit-content', maxWidth: '100%' }
     if (variant === 'title') {
       return (
-        <Title order={2} onClick={open} style={displayStyle}>
+        <Title order={2} onClick={open} className={styles.display}>
           {value}
         </Title>
       )
     }
     return (
-      <Text component="span" onClick={open} style={displayStyle}>
+      <Text component="span" onClick={open} className={styles.display}>
         {value}
       </Text>
     )
   }
 
+  const empty = draft.trim() === ''
   const field = (
     <input
       ref={inputRef}
@@ -128,33 +129,21 @@ export default function InlineText({
       onFocus={onFocus}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
-      style={{
-        font: 'inherit',
-        fontWeight: 'inherit',
-        lineHeight: 'inherit',
-        color: 'inherit',
-        background: 'transparent',
-        border: draft.trim() === '' ? '1px solid var(--mantine-color-default-border)' : 'none',
-        borderRadius: 4,
-        padding: draft.trim() === '' ? '0 4px' : 0,
-        margin: 0,
-        outline: 'none',
-        width: `${Math.max(draft.length, 8)}ch`,
-        maxWidth: '100%',
-      }}
+      className={empty ? `${styles.input} ${styles.inputEmpty}` : styles.input}
+      style={{ '--inline-width': `${Math.max(draft.length, 8)}ch` }}
     />
   )
 
   if (variant === 'title') {
     return (
-      <Title order={2} style={{ width: 'fit-content', maxWidth: '100%' }}>
+      <Title order={2} className={styles.field}>
         {field}
       </Title>
     )
   }
 
   return (
-    <Text component="span" style={{ width: 'fit-content', maxWidth: '100%' }}>
+    <Text component="span" className={styles.field}>
       {field}
     </Text>
   )
