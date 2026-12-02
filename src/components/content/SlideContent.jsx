@@ -4,6 +4,7 @@ import { useCourses } from '../../courses/CoursesContext.jsx'
 import InlineText from './InlineText.jsx'
 import SlideBulletList from './SlideBulletList.jsx'
 import SlideImage from './SlideImage.jsx'
+import styles from './SlideContent.module.css'
 
 export default function SlideContent({
   courseId,
@@ -39,19 +40,8 @@ export default function SlideContent({
   return (
     <Stack gap="xs">
       {slideTemplate === 'bullets' ? (
-        <Paper
-          withBorder
-          p="xl"
-          style={{
-            aspectRatio: '16 / 9',
-            width: 'min(100%, 60rem)',
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'stretch',
-            gap: '1.5rem',
-          }}
-        >
-          <Stack gap="xs" style={{ flex: '1 1 0', minWidth: 0 }}>
+        <Paper withBorder p="xl" className={`${styles.slide} ${styles.bullets}`}>
+          <Stack gap="xs" className={styles.body}>
             {title}
             <SlideBulletList
               courseId={courseId}
@@ -70,18 +60,7 @@ export default function SlideContent({
           />
         </Paper>
       ) : (
-        <Paper
-          withBorder
-          p="xl"
-          style={{
-            aspectRatio: '16 / 9',
-            width: 'min(100%, 60rem)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
+        <Paper withBorder p="xl" className={`${styles.slide} ${styles.opener}`}>
           {title}
         </Paper>
       )}

@@ -1,6 +1,7 @@
 import { Box, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import { useCourses } from '../../courses/CoursesContext.jsx'
+import styles from './SlideImage.module.css'
 
 const imageTypes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'])
 
@@ -48,39 +49,19 @@ export default function SlideImage({
   }
 
   return (
-    <Box style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>
+    <Box className={styles.frame}>
       <button
         type="button"
         onClick={openImagePicker}
         disabled={uploading}
         aria-label={primaryImage ? 'replace image' : 'add image'}
-        style={{
-          position: 'relative',
-          flex: 1,
-          width: '100%',
-          minHeight: 0,
-          padding: 0,
-          border: primaryImage ? 'none' : '1px dashed var(--mantine-color-default-border)',
-          borderRadius: 'var(--mantine-radius-default)',
-          background: 'transparent',
-          color: 'inherit',
-          cursor: uploading ? 'wait' : 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+        className={`${styles.picker}${primaryImage ? '' : ` ${styles.pickerEmpty}`}${uploading ? ` ${styles.pickerBusy}` : ''}`}
       >
         {primaryImage ? (
           <img
             src={`/api/slides/${contentId}/image?v=${encodeURIComponent(primaryImage)}`}
             alt=""
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-            }}
+            className={styles.image}
           />
         ) : (
           <Text>add image</Text>
