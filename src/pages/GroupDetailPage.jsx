@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import DeleteButton from '../components/buttons/DeleteButton.jsx'
 import EditButton from '../components/buttons/EditButton.jsx'
+import CourseCard from '../components/cards/CourseCard.jsx'
 import UserCard from '../components/cards/UserCard.jsx'
 import EditGroupModal from '../components/modals/EditGroupModal.jsx'
+import { useCourses } from '../courses/CoursesContext.jsx'
 import { useGroups } from '../groups/GroupsContext.jsx'
 import { useUsers } from '../users/UsersContext.jsx'
 
@@ -19,6 +21,7 @@ export default function GroupDetailPage() {
   const navigate = useNavigate()
   const { groups, loading: groupsLoading, error: groupsError, deleteGroup } = useGroups()
   const { users, loading: usersLoading, error: usersError, addUser } = useUsers()
+  const { courses, loading: coursesLoading, error: coursesError } = useCourses()
   const [opened, { open, close }] = useDisclosure(false)
   const [editing, { open: openEdit, close: closeEdit }] = useDisclosure(false)
   const [name, setName] = useState('')
@@ -28,8 +31,13 @@ export default function GroupDetailPage() {
   const [groupId, setGroupId] = useState(String(id))
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const group = groups.find((item) => item.id === Number(id))
-  const groupUsers = users.filter((user) => user.groupId === Number(id))
+  const groupIdNumber = Number(id)
+  const group = groups.find((item) => item.id === groupIdNumber)
+  const groupUsers = users.filter((user) => user.groupId === groupIdNumber)
+  const students = groupUsers.filter((user) => user.role === 'student')
+  const educators = groupUsers.filter((user) => user.role === 'educator')
+  const groupCourses = courses.filter((course) => course.groupId === groupIdNumber)
+  const loading = groupsLoading || usersLoading || coursesLoading
   const groupOptions = groups.map((item) => ({
     value: String(item.id),
     label: item.name,
@@ -80,21 +88,41 @@ export default function GroupDetailPage() {
           </Group>
         ) : null}
       </Group>
-      {groupsLoading || usersLoading ? <Loader /> : null}
+      {loading ? <Loader /> : null}
       {groupsError ? <Text c="red">{groupsError}</Text> : null}
       {usersError ? <Text c="red">{usersError}</Text> : null}
+      {coursesError ? <Text c="red">{coursesError}</Text> : null}
       <Button onClick={openModal} w="fit-content">
         add user
       </Button>
-      {groupUsers.map((user) => (
-        <UserCard
-          key={user.id}
-          groupId={id}
-          userId={user.id}
-          name={user.name}
-          role={user.role}
-        />
-      ))}
+      {loading ? null : (
+        <>
+          <Title order={2}>students</Title>
+          {students.map((user) => (
+            <UserCard
+              key={user.id}
+              groupId={id}
+              userId={user.id}
+              name={user.name}
+              role={user.role}
+            />
+          ))}
+          <Title order={2}>educators</Title>
+          {educators.map((user) => (
+            <UserCard
+              key={user.id}
+              groupId={id}
+              userId={user.id}
+              name={user.name}
+              role={user.role}
+            />
+          ))}
+          <Title order={2}>courses</Title>
+          {groupCourses.map((course) => (
+            <CourseCard key={course.id} id={course.id} name={course.name} />
+          ))}
+        </>
+      )}
       <EditGroupModal
         opened={editing}
         onClose={closeEdit}
