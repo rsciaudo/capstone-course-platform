@@ -168,6 +168,7 @@ function toCourse(course, modules, contentRows = []) {
     id: course.id,
     name: course.name,
     groupId: course.group_id,
+    createdBy: course.created_by,
     modules: modules
       .filter((module) => module.course_id === course.id)
       .sort((left, right) => left.position - right.position)
